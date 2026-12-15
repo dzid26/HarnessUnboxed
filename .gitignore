@@ -1,0 +1,15 @@
+*.zip
+*.7z
+jlcpcb/
+*.frb
+*.FCStd1
+
+# KiCad dedicated files
+_autosave-*
+*.*bak
+*.kicad_prl
+fp-info-cache
+*-backups*/
+*.lck
+*.round-tracks-config*
+production/
