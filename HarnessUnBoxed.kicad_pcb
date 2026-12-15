@@ -2473,7 +2473,7 @@
 			(uuid "1dc61086-92c4-4dc8-b59d-f138f224dfa9")
 		)
 		(embedded_fonts no)
-		(model "../part.3d/TYPE-C-USB-SMD_QCHT-143.step"
+		(model "${KIPRJMOD}/part.3d/TYPE-C-USB-SMD_QCHT-143.step"
 			(offset
 				(xyz 0 -0.6 1.7)
 			)
