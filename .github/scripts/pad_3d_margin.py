@@ -28,11 +28,17 @@ def content_rows(alpha):
 
 def pad(path, board_mm):
     image = Image.open(path).convert("RGBA")
-    width, _ = image.size
+    width, image_height = image.size
     rows = content_rows(image.split()[3])
     if not rows:
         raise SystemExit("no opaque content in " + path)
     top, bottom = rows
+    if top == 0 or bottom == image_height:
+        print(
+            f"warning: content touches the frame edge in {path} "
+            "(the render itself is clipped; reduce --zoom)",
+            file=sys.stderr,
+        )
     content_h = bottom - top
     px_per_mm = content_h / board_mm
     margin = int(round(MARGIN_MM * px_per_mm))

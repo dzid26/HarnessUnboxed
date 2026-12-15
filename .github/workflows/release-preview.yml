@@ -71,14 +71,16 @@ jobs:
         # Best-effort: the image ships neither kicad-packages3d (raytraced
         # renders and STEP exports would come out board-only) nor
         # poppler-utils (schematic PNGs for the release body are rastered
-        # from the schematic PDF with pdftoppm). One `apt-get update` + one
-        # install covers both; a few hundred MB, only on default-branch
-        # release runs. If it fails the pipeline still runs, just with
-        # reduced renders.
+        # from the schematic PDF with pdftoppm), nor Pillow (the image only
+        # has the distro python3, no pip, and the 3D renders are re-padded
+        # with it by .github/scripts/pad_3d_margin.py). One `apt-get update`
+        # + one install covers all three; a few hundred MB, only on
+        # default-branch release runs. If it fails the pipeline still runs,
+        # just with reduced renders (and the 3D PNGs keep kicad-cli framing).
         continue-on-error: true
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends kicad-packages3d poppler-utils
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends kicad-packages3d poppler-utils python3-pil
       - name: resolve design diff bases
         id: diffbase
         run: |
@@ -190,7 +192,7 @@ jobs:
         # quality/background and `--width 1296 --height 736`:
         # - Both views get a 2 mm top+bottom margin. kicad-cli's default
         #   `--zoom 1` fits the board height (54.2 mm) exactly to the 704 px
-        #   frame, so the board touches both edges; `--zoom 0.95` leaves a
+        #   frame, so the board touches both edges; `--zoom 0.92` leaves a
         #   little slack around it. That slack alone is not centred (kicad-cli
         #   frames on a point slightly off the board centre — the render came
         #   out 0.7 mm top, 2.0 mm bottom), so `.github/scripts/pad_3d_margin.py`
@@ -237,7 +239,7 @@ jobs:
           if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-top.png ]; then
             if kicad-cli pcb render \
               --output ./img/preview3d/HarnessUnBoxed-3d-top.png \
-              --width 1296 --height 736 --zoom 0.95 \
+              --width 1296 --height 736 --zoom 0.92 \
               --side top --background transparent \
               --quality high --preset _kibot_preset \
               "$board_in"; then
@@ -251,7 +253,7 @@ jobs:
           if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png ]; then
             if kicad-cli pcb render \
               --output ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png \
-              --width 1296 --height 736 --zoom 0.95 \
+              --width 1296 --height 736 --zoom 0.92 \
               --side bottom --background transparent \
               --quality high --preset _kibot_preset \
               --light-top 0 --light-side 0 --light-camera 0 --light-bottom 1 \
@@ -263,14 +265,14 @@ jobs:
           else
             echo "kicad-cli or KiBot bottom PNG missing; keeping KiBot bottom render"
           fi
-          if python3 -m pip install --quiet --disable-pip-version-check pillow; then
+          if python3 -c "import PIL" 2>/dev/null; then
             for png in ./img/preview3d/HarnessUnBoxed-3d-top.png \
                        ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png; do
               [ -f "$png" ] &&
                 python3 ./.github/scripts/pad_3d_margin.py "$board_mm" "$png"
             done
           else
-            echo "pillow unavailable; keeping renders without the exact margin"
+            echo "Pillow unavailable; keeping renders without the exact margin"
           fi
           rm -f ./.render-filled-tmp.kicad_pcb
           ls -la ./img/preview3d/ 2>/dev/null || true
