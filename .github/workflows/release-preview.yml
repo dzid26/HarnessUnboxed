@@ -654,7 +654,7 @@ jobs:
             echo '<head><meta charset="utf-8">'
             echo '<meta name="viewport" content="width=device-width, initial-scale=1">'
             echo '<title>HarnessUnBoxed hardware preview</title>'
-            echo '<style>body{font-family:system-ui,sans-serif;margin:0 auto;max-width:70rem;padding:0 clamp(0.5rem,3vw,2rem)}img{width:100%;height:auto;display:block}ul.docs li{margin:0.3rem 0}.shots{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}.shots>a{flex:1 1 20rem;min-width:0}</style>'
+            echo '<style>body{font-family:system-ui,sans-serif;margin:0 auto;max-width:70rem;padding:0 clamp(0.5rem,3vw,2rem)}img{width:100%;height:auto;display:block}ul.docs li{margin:0.3rem 0}.shots{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}.shots img{width:100%}@media (max-width:40rem){.shots{grid-template-columns:1fr}}</style>'
             echo '</head><body>'
             echo '<h1>HarnessUnBoxed hardware preview</h1>'
             echo "<p>Rolling snapshot of the <code>${{ github.ref_name }}</code> branch, commit <code>${GITHUB_SHA}</code>. Source: <a href=\"https://github.com/${{ github.repository }}/releases/tag/preview\">preview prerelease</a>.</p>"
@@ -677,8 +677,8 @@ jobs:
             echo '</ul>'
             echo '<h2>Images</h2>'
             # Top and bottom board views share one row; the schematic pages
-            # rendered below stay full width. `flex:1 1 20rem` keeps them equal
-            # and wraps to one per row on narrow screens.
+            # rendered below stay full width. A two-column grid keeps them
+            # equal, and the media query stacks them on narrow screens.
             echo '<div class="shots">'
             [ -f HarnessUnBoxed-3d-top.png ] && echo '<a href="HarnessUnBoxed-3d-top.png" rel="noopener"><img src="HarnessUnBoxed-3d-top.png" alt="board 3D top"></a>'
             [ -f HarnessUnBoxed-3d-bottom-ortho.png ] && echo '<a href="HarnessUnBoxed-3d-bottom-ortho.png" rel="noopener"><img src="HarnessUnBoxed-3d-bottom-ortho.png" alt="board 3D bottom"></a>'
