@@ -188,13 +188,15 @@ jobs:
         # KiBot's own `_kibot_preset` (written into 3d_viewer.json by the
         # render step above on this same container filesystem) with the same
         # quality/background and `--width 1296 --height 736`:
-        # - Both views get a 2 mm top+bottom margin: kicad-cli's default
+        # - Both views get a 2 mm top+bottom margin. kicad-cli's default
         #   `--zoom 1` fits the board height (54.2 mm) exactly to the 704 px
-        #   frame, so the board touches both edges. `--zoom 0.9234` (= the
-        #   factor that leaves 24 px over at 12.1 px/mm) shrinks it to 656 px
-        #   and yields 2 mm margins above and below (recompute if the board
-        #   height changes: pcb_height / (pcb_height + 4 mm), measured against
-        #   the 704 px frame; default fit overshoots by ~6 px before clipping).
+        #   frame, so the board touches both edges; `--zoom 0.95` leaves a
+        #   little slack around it. That slack alone is not centred (kicad-cli
+        #   frames on a point slightly off the board centre — the render came
+        #   out 0.7 mm top, 2.0 mm bottom), so `.github/scripts/pad_3d_margin.py`
+        #   trims the transparent rows and re-pads both PNGs to an exact,
+        #   equal 2 mm margin afterwards. Recompute the board height passed
+        #   there if the outline changes.
         #   The top re-render stays orthographic (kicad-cli's default; no
         #   `--perspective`) and uses the default lighting, same as KiBot's
         #   own top render. KiBot's render_3d has no working zoom option on
@@ -222,6 +224,9 @@ jobs:
         continue-on-error: true
         run: |
           board_in="${{ env.board }}"
+          # Outline bounding-box height in mm; the 2 mm margins are scaled
+          # from it. Recompute when the board outline changes.
+          board_mm=54.2
           if python3 -c "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(sys.argv[2],b)" \
               "${{ env.board }}" ./.render-filled-tmp.kicad_pcb; then
             echo "zones refilled for render"
@@ -232,11 +237,11 @@ jobs:
           if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-top.png ]; then
             if kicad-cli pcb render \
               --output ./img/preview3d/HarnessUnBoxed-3d-top.png \
-              --width 1296 --height 736 --zoom 0.9234 \
+              --width 1296 --height 736 --zoom 0.95 \
               --side top --background transparent \
               --quality high --preset _kibot_preset \
               "$board_in"; then
-              echo "top re-rendered orthographically with 2 mm vertical margins"
+              echo "top re-rendered orthographically"
             else
               echo "top re-render failed; keeping KiBot top render"
             fi
@@ -246,17 +251,26 @@ jobs:
           if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png ]; then
             if kicad-cli pcb render \
               --output ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png \
-              --width 1296 --height 736 --zoom 0.9234 \
+              --width 1296 --height 736 --zoom 0.95 \
               --side bottom --background transparent \
               --quality high --preset _kibot_preset \
               --light-top 0 --light-side 0 --light-camera 0 --light-bottom 1 \
               "$board_in"; then
-              echo "bottom re-rendered with single (bottom) light source and 2 mm vertical margins"
+              echo "bottom re-rendered with single (bottom) light source"
             else
               echo "single-light re-render failed; keeping KiBot bottom render"
             fi
           else
             echo "kicad-cli or KiBot bottom PNG missing; keeping KiBot bottom render"
+          fi
+          if python3 -m pip install --quiet --disable-pip-version-check pillow; then
+            for png in ./img/preview3d/HarnessUnBoxed-3d-top.png \
+                       ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png; do
+              [ -f "$png" ] &&
+                python3 ./.github/scripts/pad_3d_margin.py "$board_mm" "$png"
+            done
+          else
+            echo "pillow unavailable; keeping renders without the exact margin"
           fi
           rm -f ./.render-filled-tmp.kicad_pcb
           ls -la ./img/preview3d/ 2>/dev/null || true
