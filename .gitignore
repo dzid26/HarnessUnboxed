@@ -13,3 +13,14 @@ fp-info-cache
 *.lck
 *.round-tracks-config*
 production/
+
+# KiBot / CI build outputs
+docs/
+gerbers/
+img/
+diff/
+cad/
+meta/
+release-assets/
+index.html
+
