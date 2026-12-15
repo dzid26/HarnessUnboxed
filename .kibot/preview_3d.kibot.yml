@@ -15,6 +15,8 @@ outputs:
       # Transparent background (kicad-cli `--background transparent`).
       # Only meaningful for PNGs; the board floats without a floor.
       transparent_background: true
+      # Flat projection (no perspective) for the release hero shot.
+      orthographic: true
       # Image width (approx.)
       width: 1280
       # Image height (approx.)
@@ -35,8 +37,7 @@ outputs:
       ray_tracing: true
       transparent_background: true
       # Flat projection for the bottom view (no perspective): cleaner for
-      # inspection and pairs well with the perspective hero shot on top.
-      # Only the bottom view uses it; top stays perspective.
+      # inspection; both release views are orthographic.
       orthographic: true
       width: 1280
       height: 720
