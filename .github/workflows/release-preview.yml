@@ -676,12 +676,31 @@ jobs:
             echo '</body></html>'
           } > index.html
           ls -la
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site/
+      - name: wait for the Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # deploy-pages resolves the site by reading this run's artifact list
+        # right after the upload, and that listing lags behind the upload
+        # finalize often enough to fail the deploy with "No artifacts named
+        # github-pages were found" (seen on the first run after Pages was
+        # enabled). Poll the same endpoint until the artifact shows up.
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+                  --jq '.artifacts | length' 2>/dev/null || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then
+              echo "github-pages artifact is listed"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "github-pages artifact never appeared in the listing; deploying anyway"
       - name: deploy to Pages
         id: deployment
         # Best-effort: Pages hiccups (e.g. source not yet switched to
         # "GitHub Actions") must never fail the release pipeline.
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
