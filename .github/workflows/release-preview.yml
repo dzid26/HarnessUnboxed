@@ -183,19 +183,30 @@ jobs:
         run: |
           kibot -c kibot.yml -e ${{env.schema}} -b ${{env.board}} -d ${{env.dir}} -s run_erc,run_drc,update_xml -v \
             preview_3d_top preview_3d_bottom
-      - name: re-render bottom with a single light source
-        # KiBot render_3d exposes no lighting knobs (upstream `# TODO: --light*`
-        # in kibot/out_render_3d.py `kicad_cli_cmd`), and KiBot's own default
-        # all-lights bottom render comes out with inverted-looking colors
-        # (white mask, green markings) instead of the design's green mask +
-        # white silk. So the bottom PNG is re-rendered directly with
-        # kicad-cli, reusing KiBot's own `_kibot_preset` (written into
-        # 3d_viewer.json by the render step above on this same container
-        # filesystem) with the same quality/background/framing, but a single
-        # light source facing the viewed side:
-        # `kicad-cli pcb render --side bottom --quality high --background
-        # transparent --preset _kibot_preset --light-top 0 --light-side 0
-        # --light-camera 0 --light-bottom 1` (+ matching 1296x736 size).
+      - name: re-render top and bottom (2 mm vertical margin, single-light bottom)
+        # Two framing/lighting fixes applied with raw kicad-cli calls, reusing
+        # KiBot's own `_kibot_preset` (written into 3d_viewer.json by the
+        # render step above on this same container filesystem) with the same
+        # quality/background and `--width 1296 --height 736`:
+        # - Both views get a 2 mm top+bottom margin: kicad-cli's default
+        #   `--zoom 1` fits the board height (54.2 mm) exactly to the 704 px
+        #   frame, so the board touches both edges. `--zoom 0.9234` (= the
+        #   factor that leaves 24 px over at 12.1 px/mm) shrinks it to 656 px
+        #   and yields 2 mm margins above and below (recompute if the board
+        #   height changes: pcb_height / (pcb_height + 4 mm), measured against
+        #   the 704 px frame; default fit overshoots by ~6 px before clipping).
+        #   The top re-render stays orthographic (kicad-cli's default; no
+        #   `--perspective`) and uses the default lighting, same as KiBot's
+        #   own top render. KiBot's render_3d has no working zoom option on
+        #   the kicad-cli backend.
+        # - The bottom PNG is re-rendered with a single light source: KiBot
+        #   render_3d exposes no lighting knobs (upstream `# TODO: --light*`
+        #   in kibot/out_render_3d.py `kicad_cli_cmd`), and KiBot's default
+        #   all-lights bottom render comes out with inverted-looking colors
+        #   (white mask, green markings) instead of the design's green mask +
+        #   white silk. Single light facing the viewed side:
+        #   `--side bottom --light-top 0 --light-side 0 --light-camera 0
+        #   --light-bottom 1`.
         # Zone refill first: `kicad-cli pcb render` draws the board exactly
         # as stored and offers no refill flag (unlike the export/drc
         # subcommands' --check-zones/--refill-zones). The committed board
@@ -218,15 +229,29 @@ jobs:
           else
             echo "zone refill failed; rendering board as stored"
           fi
+          if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-top.png ]; then
+            if kicad-cli pcb render \
+              --output ./img/preview3d/HarnessUnBoxed-3d-top.png \
+              --width 1296 --height 736 --zoom 0.9234 \
+              --side top --background transparent \
+              --quality high --preset _kibot_preset \
+              "$board_in"; then
+              echo "top re-rendered orthographically with 2 mm vertical margins"
+            else
+              echo "top re-render failed; keeping KiBot top render"
+            fi
+          else
+            echo "kicad-cli or KiBot top PNG missing; keeping KiBot top render"
+          fi
           if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png ]; then
             if kicad-cli pcb render \
               --output ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png \
-              --width 1296 --height 736 \
+              --width 1296 --height 736 --zoom 0.9234 \
               --side bottom --background transparent \
               --quality high --preset _kibot_preset \
               --light-top 0 --light-side 0 --light-camera 0 --light-bottom 1 \
               "$board_in"; then
-              echo "bottom re-rendered with single (bottom) light source"
+              echo "bottom re-rendered with single (bottom) light source and 2 mm vertical margins"
             else
               echo "single-light re-render failed; keeping KiBot bottom render"
             fi
