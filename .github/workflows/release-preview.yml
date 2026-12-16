@@ -185,19 +185,23 @@ jobs:
         run: |
           kibot -c kibot.yml -e ${{env.schema}} -b ${{env.board}} -d ${{env.dir}} -s run_erc,run_drc,update_xml -v \
             preview_3d_top preview_3d_bottom
-      - name: re-render top and bottom (2 mm vertical margin, single-light bottom)
+      - name: re-render top and bottom (cropped to the board, single-light bottom)
         # Two framing/lighting fixes applied with raw kicad-cli calls, reusing
         # KiBot's own `_kibot_preset` (written into 3d_viewer.json by the
         # render step above on this same container filesystem) with the same
         # quality/background and `--width 1296 --height 736`:
-        # - Both views get a 2 mm top+bottom margin. kicad-cli's default
-        #   `--zoom 1` fits the board height (54.2 mm) exactly to the 704 px
-        #   frame, so the board touches both edges; `--zoom 0.92` leaves a
-        #   little slack around it. That slack alone is not centred (kicad-cli
-        #   frames on a point slightly off the board centre — the render came
-        #   out 0.7 mm top, 2.0 mm bottom), so `.github/scripts/pad_3d_margin.py`
-        #   trims the transparent rows and re-pads both PNGs to an exact,
-        #   equal 2 mm margin afterwards. Recompute the board height passed
+        # - Both views are cropped to the board and given a 2 mm margin on
+        #   every side. kicad-cli's default `--zoom 1` fits the board height
+        #   (54.2 mm) exactly to the 704 px frame, so the board touches both
+        #   edges; `--zoom 0.92` leaves a little slack around it, which also
+        #   makes the trim below safe. The frame keeps its full width, though,
+        #   so the board sits in a wide empty field and off-centre vertically
+        #   (kicad-cli frames on a point slightly off the board centre; the
+        #   render came out 0.7 mm top, 2.0 mm bottom). `.github/scripts/
+        #   pad_3d_margin.py` therefore trims the board out of the render —
+        #   the soft raytracer ground shadow is left behind, it drags a
+        #   blurred copy of the board far outside it — and re-pads to an
+        #   exact 2 mm on all four sides. Recompute the board height passed
         #   there if the outline changes.
         #   The top re-render stays orthographic (kicad-cli's default; no
         #   `--perspective`) and uses the default lighting, same as KiBot's
@@ -226,7 +230,7 @@ jobs:
         continue-on-error: true
         run: |
           board_in="${{ env.board }}"
-          # Outline bounding-box height in mm; the 2 mm margins are scaled
+          # Outline bounding-box height in mm; the 2 mm margin is scaled
           # from it. Recompute when the board outline changes.
           board_mm=54.2
           if python3 -c "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(sys.argv[2],b)" \
@@ -517,17 +521,16 @@ jobs:
             echo "Rolling snapshot of the \`${{ github.ref_name }}\` branch, rebuilt on every push from [latest commit]($repo/commit/${GITHUB_SHA})."
             echo ""
             echo "## Board"
-            # Top and bottom on one row instead of one image per line, which
-            # is what markdown image syntax always does (each full-resolution
-            # render lands on its own line). Raw <img width> keeps them side by
-            # side; ~48% each leaves a small gutter between them.
+            # Top and bottom side by side in one row. Markdown image lines
+            # always break onto their own line, and an <img width="48%"> pair
+            # came out tiny, so a markdown table carries the two views as
+            # equal 50% columns (GitHub caps images at the cell width).
             top_img="$base/HarnessUnBoxed-3d-top.png"
             bot_img="$base/HarnessUnBoxed-3d-bottom-ortho.png"
             if [ -f release-assets/HarnessUnBoxed-3d-top.png ] && [ -f release-assets/HarnessUnBoxed-3d-bottom-ortho.png ]; then
-              echo "<p align=\"center\">"
-              echo "<a href=\"$top_img\"><img src=\"$top_img\" width=\"48%\" alt=\"board 3D top\"></a> "
-              echo "<a href=\"$bot_img\"><img src=\"$bot_img\" width=\"48%\" alt=\"board 3D bottom, orthographic\"></a>"
-              echo "</p>"
+              echo "| Top | Bottom |"
+              echo "|:-:|:-:|"
+              echo "| [![board 3D top]($top_img)]($top_img) | [![board 3D bottom, orthographic]($bot_img)]($bot_img) |"
             elif [ -f release-assets/HarnessUnBoxed-3d-top.png ]; then
               echo "![board 3D top]($top_img)"
             elif [ -f release-assets/HarnessUnBoxed-3d-bottom-ortho.png ]; then
