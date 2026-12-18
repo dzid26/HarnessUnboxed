@@ -205,6 +205,10 @@ jobs:
         #   ~30% opaque band runs off the top and bottom edges at any zoom),
         #   so the kept shadow can still meet the image edge. Recompute the
         #   board height passed there if the outline changes.
+        #   `--quality user` instead of `high`: high forces the raytracer's
+        #   floor on, which paints a huge soft ground shadow around the board
+        #   that the frame clips; user quality keeps the shading but honours
+        #   the config's `raytrace_backfloor: false`.
         #   The top re-render stays orthographic (kicad-cli's default; no
         #   `--perspective`) and uses the default lighting, same as KiBot's
         #   own top render. KiBot's render_3d has no working zoom option on
@@ -247,7 +251,7 @@ jobs:
               --output ./img/preview3d/HarnessUnBoxed-3d-top.png \
               --width 1296 --height 736 --zoom 0.92 \
               --side top --background transparent \
-              --quality high --preset _kibot_preset \
+              --quality user --preset _kibot_preset \
               "$board_in"; then
               echo "top re-rendered orthographically"
             else
@@ -261,7 +265,7 @@ jobs:
               --output ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png \
               --width 1296 --height 736 --zoom 0.92 \
               --side bottom --background transparent \
-              --quality high --preset _kibot_preset \
+              --quality user --preset _kibot_preset \
               --light-top 0 --light-side 0 --light-camera 0 --light-bottom 1 \
               "$board_in"; then
               echo "bottom re-rendered with single (bottom) light source"
