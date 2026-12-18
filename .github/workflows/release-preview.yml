@@ -209,10 +209,10 @@ jobs:
         #   floor on, which paints a huge soft ground shadow around the board
         #   that the frame clips; user quality keeps the shading but honours
         #   the config's `raytrace_backfloor: false`.
-        #   The top re-render stays orthographic (kicad-cli's default; no
-        #   `--perspective`) and uses the default lighting, same as KiBot's
-        #   own top render. KiBot's render_3d has no working zoom option on
-        #   the kicad-cli backend.
+        #   Both re-renders stay orthographic (kicad-cli's default; no
+        #   `--perspective`). The top uses the default lighting, same as
+        #   KiBot's own top render. KiBot's render_3d has no working zoom
+        #   option on the kicad-cli backend.
         # - The bottom PNG is re-rendered with a single light source: KiBot
         #   render_3d exposes no lighting knobs (upstream `# TODO: --light*`
         #   in kibot/out_render_3d.py `kicad_cli_cmd`), and KiBot's default
@@ -260,9 +260,9 @@ jobs:
           else
             echo "kicad-cli or KiBot top PNG missing; keeping KiBot top render"
           fi
-          if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png ]; then
+          if command -v kicad-cli >/dev/null 2>&1 && [ -f ./img/preview3d/HarnessUnBoxed-3d-bottom.png ]; then
             if kicad-cli pcb render \
-              --output ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png \
+              --output ./img/preview3d/HarnessUnBoxed-3d-bottom.png \
               --width 1296 --height 736 --zoom 0.92 \
               --side bottom --background transparent \
               --quality user --preset _kibot_preset \
@@ -277,7 +277,7 @@ jobs:
           fi
           if python3 -c "import PIL" 2>/dev/null; then
             for png in ./img/preview3d/HarnessUnBoxed-3d-top.png \
-                       ./img/preview3d/HarnessUnBoxed-3d-bottom-ortho.png; do
+                       ./img/preview3d/HarnessUnBoxed-3d-bottom.png; do
               [ -f "$png" ] &&
                 python3 ./.github/scripts/pad_3d_margin.py "$board_mm" "$png"
             done
@@ -532,15 +532,15 @@ jobs:
             # came out tiny, so a markdown table carries the two views as
             # equal 50% columns (GitHub caps images at the cell width).
             top_img="$base/HarnessUnBoxed-3d-top.png"
-            bot_img="$base/HarnessUnBoxed-3d-bottom-ortho.png"
-            if [ -f release-assets/HarnessUnBoxed-3d-top.png ] && [ -f release-assets/HarnessUnBoxed-3d-bottom-ortho.png ]; then
+            bot_img="$base/HarnessUnBoxed-3d-bottom.png"
+            if [ -f release-assets/HarnessUnBoxed-3d-top.png ] && [ -f release-assets/HarnessUnBoxed-3d-bottom.png ]; then
               echo "| Top | Bottom |"
               echo "|:-:|:-:|"
-              echo "| [![board 3D top]($top_img)]($top_img) | [![board 3D bottom, orthographic]($bot_img)]($bot_img) |"
+              echo "| [![board 3D top]($top_img)]($top_img) | [![board 3D bottom]($bot_img)]($bot_img) |"
             elif [ -f release-assets/HarnessUnBoxed-3d-top.png ]; then
               echo "![board 3D top]($top_img)"
-            elif [ -f release-assets/HarnessUnBoxed-3d-bottom-ortho.png ]; then
-              echo "![board 3D bottom, orthographic]($bot_img)"
+            elif [ -f release-assets/HarnessUnBoxed-3d-bottom.png ]; then
+              echo "![board 3D bottom]($bot_img)"
             fi
             echo ""
             echo "## Schematic"
@@ -690,7 +690,7 @@ jobs:
             # equal, and the media query stacks them on narrow screens.
             echo '<div class="shots">'
             [ -f HarnessUnBoxed-3d-top.png ] && echo '<a href="HarnessUnBoxed-3d-top.png" rel="noopener"><img src="HarnessUnBoxed-3d-top.png" alt="board 3D top"></a>'
-            [ -f HarnessUnBoxed-3d-bottom-ortho.png ] && echo '<a href="HarnessUnBoxed-3d-bottom-ortho.png" rel="noopener"><img src="HarnessUnBoxed-3d-bottom-ortho.png" alt="board 3D bottom"></a>'
+            [ -f HarnessUnBoxed-3d-bottom.png ] && echo '<a href="HarnessUnBoxed-3d-bottom.png" rel="noopener"><img src="HarnessUnBoxed-3d-bottom.png" alt="board 3D bottom"></a>'
             echo '</div>'
             # Schematic pages inline, in PDF page order (same list the release
             # body uses), as PNG <img> — no SVGs in this pipeline.

@@ -23,12 +23,12 @@ outputs:
       height: 720
 
   - name: 'preview_3d_bottom'
-    comment: "raytraced 3D board view from bottom (PNG, orthographic) for the preview release page"
+    comment: "raytraced 3D board view from bottom (PNG) for the preview release page"
     type: render_3d
     dir: img/preview3d
     options:
       view: bottom
-      output: '%f-3d-bottom-ortho.%x'
+      output: '%f-3d-bottom.%x'
       format: 'png'
       # Ray tracing restored (shadows): the flat `--quality basic` render
       # left large white silk areas featureless against the white release
